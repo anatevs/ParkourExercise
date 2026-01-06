@@ -1,0 +1,54 @@
+﻿using System;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace Assets.Input
+{
+    public class InputHandler : MonoBehaviour
+    {
+        public event Action OnJupmed;
+
+        public Vector3 Move => _move;
+
+
+        private Vector3 _move;
+
+        private PlayerActions _inputActions;
+
+        private Vector2 _inputMove;
+
+        private void Awake()
+        {
+            _inputActions = new PlayerActions();
+        }
+
+        private void OnEnable()
+        {
+            _inputActions.Enable();
+
+            _inputActions.Game.Jump.performed += HandleJump;
+        }
+
+        private void OnDisable()
+        {
+            _inputActions.Game.Jump.performed -= HandleJump;
+
+            _inputActions.Disable();
+        }
+
+        private void Update()
+        {
+            _inputMove = _inputActions.Game.Move.ReadValue<Vector2>();
+
+            _move.x = _inputMove.x;
+            _move.z = _inputMove.y;
+
+            _move = _move.normalized;
+        }
+
+        private void HandleJump(InputAction.CallbackContext context)
+        {
+            OnJupmed?.Invoke();
+        }
+    }
+}
