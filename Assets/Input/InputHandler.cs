@@ -10,8 +10,18 @@ namespace Assets.Input
 
         public Vector3 Move => _move;
 
+        public Vector2 LookAngle => _look;
+
+        public bool IsRun => _isRun;
+
+        [SerializeField]
+        private float _mouseSensitivity = 100f;
 
         private Vector3 _move;
+
+        private Vector2 _look;
+
+        private bool _isRun;
 
         private PlayerActions _inputActions;
 
@@ -44,6 +54,11 @@ namespace Assets.Input
             _move.z = _inputMove.y;
 
             _move = _move.normalized;
+
+            _look = _inputActions.Game.Look.ReadValue<Vector2>()
+                * _mouseSensitivity * Time.deltaTime;
+
+            _isRun = _inputActions.Game.Run.IsPressed();
         }
 
         private void HandleJump(InputAction.CallbackContext context)

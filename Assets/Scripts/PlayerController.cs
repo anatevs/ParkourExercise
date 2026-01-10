@@ -10,65 +10,61 @@ namespace Gameplay
         private InputHandler _input;
 
         [SerializeField]
-        private LayerMask _groundedLayers;
-
-        [SerializeField]
-        private float _moveSpeed = 1;
-
-        [SerializeField]
-        private float _runSpeed = 2;
-
-        [SerializeField]
-        private float _jumpSpeedMultiplier = 3f;
-
-        [SerializeField]
-        private float _jumpHeight = 2f;
-
-        [SerializeField]
-        private float _groundCastDistance = 0.2f;
-
-        [SerializeField]
-        private float _castRaduisMultiplier = 0.9f;
-
-        private float _castRadius;
-
-        private bool _isGrounded = true;
-
-        private int _jumpCount = 0;
+        private PlayerControllerConfig _config;
 
         private Rigidbody _rb;
 
         private Collider _collider;
 
+        private float _castRadius;
+
+        private bool _isGrounded = true;
+
+        private bool _onSlope = false;
+
+        private bool _onSliding = false;
+
+        private bool _zeroInputMove = true;
+
+        private int _jumpCount = 0;
+
         private float _currentSpeed;
 
-        private Vector3 _jumpVelocity = Vector3.up;
+        private Vector3 _velocityChange = Vector3.zero;
 
         private Vector3 _castOriginShift = Vector3.up;
 
+        private Vector3 _downCastDir;
+
         private float _groundDrag;
 
-        private Vector3 _fallAcceleration;
+        private float _groundCastDistance;
+
+        private readonly float _castDistanceAdd = 0.01f;
+
+        private readonly float _velocityLerpCoef = 0.8f;
+
+        private float _slopeCos = 0f;
+
+        private float _minSlideCos;
 
         private void Awake()
         {
+            _config.Init();
+
             _rb = GetComponent<Rigidbody>();
 
-            _currentSpeed = _moveSpeed;
+            _currentSpeed = _config.WalkSpeed;
 
             _collider = GetComponent<Collider>();
 
-            _castRadius = _collider.bounds.size.x / 2 * _castRaduisMultiplier;
+            _castRadius = _collider.bounds.size.x / 2 * _config.CastRaduisMultiplier;
 
             _castOriginShift *= _castRadius;
 
             _groundDrag = _rb.drag;
 
-            var jumpVelocityY = Mathf.Sqrt(-2 * Physics.gravity.y * _jumpSpeedMultiplier * _jumpHeight);
-
-            _jumpVelocity *= jumpVelocityY;
-
-            _fallAcceleration = Vector3.up * Physics.gravity.y * (_jumpSpeedMultiplier - 1);
+            _minSlideCos = Mathf.Cos(_config.SlideAngle * Mathf.Deg2Rad);
         }
 
         private void OnEnable()
@@ -81,30 +77,73 @@ namespace Gameplay
             _input.OnJupmed -= Jump;
         }
 
+        private void Update()
+        {
+            _currentSpeed = _input.IsRun ? _config.RunSpeed : _config.WalkSpeed;
+
+            _zeroInputMove = _input.Move.x == 0 && _input.Move.z == 0;
+
+            _velocityChange = Vector3.Lerp(_velocityChange, _input.Move * _currentSpeed * Time.fixedDeltaTime, _velocityLerpCoef);
+        }
+
         private void FixedUpdate()
         {
-            _rb.AddForce(_input.Move * _currentSpeed);
+            if (_onSlope && _zeroInputMove)
+            {
+                _rb.isKinematic = true;
+
+                return;
+            }
+
+            _rb.isKinematic = false;
+            _rb.AddRelativeForce(_velocityChange, ForceMode.VelocityChange);
 
             if (_jumpCount > 0)
             {
-                Debug.Log(transform.position.y);
+                
             }
 
-            if (_rb.velocity.y < 0 &&
-                Physics.SphereCast(transform.position + _castOriginShift, _castRadius,
-                Vector3.down, out var hit, _groundCastDistance, _groundedLayers))
+
+            if (_rb.velocity.y < 0)
             {
-                Debug.Log($"down hit {hit.point}, {hit.collider.gameObject.name}");
+                _groundCastDistance = -_rb.velocity.y * Time.fixedDeltaTime + _castDistanceAdd;
 
-                _isGrounded = true;
-                _rb.drag = _groundDrag;
+                _downCastDir = (_onSlope || _onSliding) ? _rb.velocity : Vector3.down;
 
-                _jumpCount = 0;
+                if (Physics.SphereCast(transform.position + _castOriginShift, _castRadius,
+                _downCastDir, out var hit, _groundCastDistance, _config.GroundedLayers))
+                {
+                    _isGrounded = true;
+                    _rb.drag = _groundDrag;
+
+                    _jumpCount = 0;
+
+                    _slopeCos = -Vector3.Dot(Vector3.down, hit.normal);
+
+                    if (_slopeCos > _minSlideCos && _slopeCos < 1)
+                    {
+                        _onSlope = true;
+
+                        _onSliding = false;
+                    }
+                    else if (_slopeCos < _minSlideCos && _slopeCos > 0)
+                    {
+                        _onSlope = false;
+
+                        _onSliding = true;
+                    }
+                }
+            }
+            else
+            {
+                _slopeCos = 1;
+
+                _onSlope = false;
             }
 
             if (!_isGrounded)
             {
-                _rb.AddForce(_fallAcceleration * Time.fixedDeltaTime,
+                _rb.AddForce(_config.FallAcceleration * Time.fixedDeltaTime,
                     ForceMode.VelocityChange);
             }
         }
@@ -113,7 +152,11 @@ namespace Gameplay
         {
             if (_isGrounded)
             {
-                _rb.AddForce(_jumpVelocity, ForceMode.VelocityChange);
+                _rb.isKinematic = false;
+                _onSlope = false;
+                _onSliding = false;
+
+                _rb.AddForce(_config.JumpVelocity, ForceMode.VelocityChange);
 
                 _isGrounded = false;
                 _rb.drag = 0;

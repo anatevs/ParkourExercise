@@ -4,12 +4,10 @@ namespace Gameplay
 {
     public class CameraFollower : MonoBehaviour
     {
-        [SerializeField]
-        private Transform _followPoint;
-
-        private void LateUpdate()
+        public void Follow(Transform followPoint)
         {
-            transform.position = _followPoint.position;
+            transform.SetPositionAndRotation
+                (followPoint.position, followPoint.localRotation);
         }
     }
 }
