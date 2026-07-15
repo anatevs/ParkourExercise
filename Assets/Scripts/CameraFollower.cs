@@ -7,7 +7,7 @@ namespace Gameplay
         public void Follow(Transform followPoint)
         {
             transform.SetPositionAndRotation
-                (followPoint.position, followPoint.localRotation);
+                (followPoint.position, followPoint.rotation);
         }
     }
 }
