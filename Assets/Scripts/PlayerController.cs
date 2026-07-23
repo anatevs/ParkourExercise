@@ -1,12 +1,35 @@
 using Assets.Input;
-using System.Collections;
+using System;
 using UnityEngine;
 
 namespace Gameplay
 {
     [RequireComponent(typeof(Rigidbody))]
+    [RequireComponent(typeof(CapsuleCollider))]
     public class PlayerController : MonoBehaviour
     {
+        public event Action<Vector3, GroundSlopeState> OnSlopeChanged;
+
+        public MoveState CurrentStateType { get => _currentStateType; set => _currentStateType = value; }
+
+        public IPlayerState CurrentState { get => _currentState; set => _currentState = value; }
+
+        public Vector3 VelocityChange { get => _velocityChange; set => _velocityChange = value; }
+
+        public bool JumpForced { get => _jumpForced; set => _jumpForced = value; }
+
+        public int JumpCount { get => _jumpCount; set => _jumpCount = value; }
+
+        public float DownCastAddSquat { get; set; }
+
+        public PlayerControllerConfig Config => _config;
+
+        public Rigidbody Rb => _rb;
+        public CapsuleCollider Collider => _collider;
+        public PlayerView Visual => _playerView;
+        public InputHandler Input => _input;
+        public float CastRadius => _castRadius;
+
         [SerializeField]
         private InputHandler _input;
 
@@ -21,25 +44,13 @@ namespace Gameplay
 
         private Rigidbody _rb;
 
-        private Collider _collider;
+        private CapsuleCollider _collider;
 
         private float _castRadius;
-
-        //private bool _isGrounded = true;
-
-        //private bool _onEasySlope = false;
-
-        //private bool _onSliding = false;
-
-        private bool _zeroInputMove = true;
 
         private bool _jumpForced = false;
 
         private int _jumpCount = 0;
-
-        private bool _jumpStarted = false;
-
-        private float _currentSpeed;
 
         private Vector3 _velocityChange = Vector3.zero;
 
@@ -47,63 +58,41 @@ namespace Gameplay
 
         private Vector3 _downCastDir;
 
-        private Vector3 _slideDir;
-
         private float _groundDrag;
 
         private float _groundCastDistance;
-
-        private readonly float _castDistanceAdd = 0.1f;
-
-        private readonly float _castYShift = 0.2f;
-
-        private readonly float _velocityLerpCoef = 0.9f;
 
         private float _currentSlopeCos = 0f;
 
         private Vector3 _slopeNormal = Vector3.up;
 
-        private float _slopeCos;
+        private readonly float _compareTolerance = 0.001f;
 
-        private float _slideCos;
+        private MoveState _currentStateType = MoveState.Ground;
 
-        private float _wallCos;
-
-        private float _compareTolerance = 0.001f;
-
-        private float _horizonCos = 1f;
-
-        private MoveState _currentState = MoveState.Idle;
-
-        private GroundState _currentGround = GroundState.Horizontally;
-
-        //wall
-        private Vector3 _wallNormal;
-        private Vector3 _wallMoveDirection;
-        private float _wallForwardSign;
-
+        private IPlayerState _currentState = null;
 
         private void Awake()
         {
             _config.Init();
 
-            _wallRunConfig.Init();
+            //_wallRunConfig.Init();
 
             _rb = GetComponent<Rigidbody>();
 
-            _currentSpeed = _config.WalkSpeed;
-
-            _collider = GetComponent<Collider>();
+            _collider = GetComponent<CapsuleCollider>();
 
             _castRadius = _collider.bounds.size.x / 2 * _config.CastRaduisMultiplier;
 
-            _castSphereCenterShift = Vector3.up * (_castRadius + _castYShift);
+            _castSphereCenterShift = Vector3.up * (_castRadius + _config.DownCastYShift);
+
+            _downCastDir = Vector3.down;
 
             _groundDrag = _rb.drag;
 
-            _slopeCos = Mathf.Cos(_config.SlopeAngle * Mathf.Deg2Rad);
-            _slideCos = Mathf.Cos(_config.SlideAngle * Mathf.Deg2Rad);
-            _wallCos = Mathf.Cos(_config.WallAngle * Mathf.Deg2Rad);
+            DownCastAddSquat = 0f;
+
+            ChangeState(new GroundState(this, Vector3.up, GroundSlopeState.Horizontally));
         }
 
         private void OnEnable()
@@ -114,157 +103,32 @@ namespace Gameplay
         private void OnDisable()
         {
             _input.OnJupmed -= Jump;
-        }
 
-        private void Update()
-        {
-            _currentSpeed = _input.IsRun ? _config.RunSpeed : _config.WalkSpeed;
-
-            _zeroInputMove = _input.Move.x == 0 && _input.Move.z == 0;
+            _currentState?.Exit();
         }
 
         private void FixedUpdate()
         {
-            if ((_currentGround != GroundState.None) && _zeroInputMove)
-            {
-                _currentState = MoveState.Idle;
-            }
+            _currentState?.FixedUpdate();
 
-            _rb.isKinematic = (_currentGround == GroundState.EasySlope) && _zeroInputMove;
+            _rb.AddForce(_velocityChange, ForceMode.VelocityChange);
 
-
-            if (_jumpForced && _currentState != MoveState.WallRun) //check wall
-            {
-                var castPoint = transform.position;
-                castPoint.y = _wallRunConfig.CheckHeihgt;
-
-                if (Physics.Raycast(castPoint, transform.right, out var hit,
-                    _wallRunConfig.CheckDistance, _wallRunConfig.WallMask)
-                    ||
-                    Physics.Raycast(castPoint, transform.right * -1, out hit,
-                    _wallRunConfig.CheckDistance, _wallRunConfig.WallMask))
-                {
-                    _currentState = MoveState.WallRun;
-
-                    _wallNormal = hit.normal;
-
-                    var rotSign = -Vector3.Dot(transform.right, _wallNormal);
-                    var normalRightSign = -Vector3.Dot(Vector3.right, _wallNormal);
-                    _wallForwardSign = rotSign * normalRightSign;
-
-                    _velocityChange = Vector3.zero;
+            //Debug.DrawRay(transform.position, _velocityChange, Color.magenta, 20);
 
 
-                    _rb.useGravity = false;
-                    _rb.velocity = Vector3.zero;
-                    _rb.angularVelocity = Vector3.zero;
-
-                    _playerView.ApplySideRotation(rotSign * _config.WallRunZRot);
-
-                    _jumpForced = false;
-
-                    StartCoroutine(WallRunCoroutine());
-                }
-
-                //if (Physics.Raycast(castPoint, _rb.velocity, out var hit,
-                //    _wallRunConfig.CheckDistance, _wallRunConfig.WallMask))
-                //{
-                //    _currentState = MoveState.WallRun;
-
-                //    var localRight = Vector3.Cross(_rb.velocity, Vector3.up).normalized;
-
-                //    var rotSign = Vector3.Dot(localRight, hit.normal);
-
-                //    _rb.useGravity = false;
-                //    _rb.velocity = Vector3.zero;
-                //    _rb.angularVelocity = Vector3.zero;
-
-                //    _playerView.ApplySideRotation(rotSign * _config.WallRunZRot);
-
-                //    StartCoroutine(WallRunCoroutine());
-                //}
-            }
-
-
-
-            //need to change _jumpForced for wall run case: now it always in jump forced!!!!!!!!!!!!!!!!!!!!!!!!!!
-
-            if (_jumpForced && _rb.velocity.y < 0 && !_jumpStarted)
-            {
-                _jumpForced = false;
-            }
-
-
-            if (_currentState == MoveState.WallRun)
-            {
-                _wallMoveDirection = Vector3.ProjectOnPlane(_input.Move, _wallNormal).normalized * _wallForwardSign;
-
-                Debug.DrawRay(transform.position, _wallMoveDirection, Color.yellow, 10);
-
-                UpdateVelocityChange(_wallRunConfig.MoveSpeed, _wallMoveDirection);
-                //_velocityChange = Vector3.Lerp(_velocityChange, _wallRunConfig.MoveSpeed * Time.fixedDeltaTime * _wallMoveDirection, _velocityLerpCoef);
-
-                _rb.AddForce(_velocityChange, ForceMode.VelocityChange);
-            }
-            else
-            {
-                if (_currentGround == GroundState.EasySlope)
-                {
-                    var slopeDir = Vector3.ProjectOnPlane(_input.Move, _slopeNormal);
-                    UpdateVelocityChange(_currentSpeed, slopeDir);
-                    //_velocityChange = Vector3.Lerp(_velocityChange, _currentSpeed * Time.fixedDeltaTime * slopeDir, _velocityLerpCoef);
-                }
-                else if (_currentGround == GroundState.Sliding)
-                {
-                    UpdateVelocityChange(_config.SlideSpeed, _slideDir);
-                    //_velocityChange = Vector3.Lerp(_velocityChange, _config.SlideSpeed * Time.fixedDeltaTime * _slideDir, _velocityLerpCoef);
-                }
-                else
-                {
-                    UpdateVelocityChange(_currentSpeed, _input.Move);
-                    //_velocityChange = Vector3.Lerp(_velocityChange, _currentSpeed * Time.fixedDeltaTime * _input.Move, _velocityLerpCoef);
-                }
-
-                _rb.AddRelativeForce(_velocityChange, ForceMode.VelocityChange);
-            }
-
-            if (_jumpStarted)
-            {
-                _jumpForced = true;
-
-                _rb.isKinematic = false;
-                _rb.AddForce(_config.Jump.JumpVelocity, ForceMode.VelocityChange);
-                _rb.drag = 0;
-            }
-
-
-
-            //in case for in air check...
-            //if (_currentGround != GroundState.None)
-            //{
-            //}
-
-            //case for grounded on slope without jump (y>0 or frwd raycast)
-            //if (_rb.velocity.y >= 0 && _isGrounded)
-            //{
-
-            //}
-
-
-
-
-            if (!_jumpForced) //ground check
+            if (!_jumpForced && _currentStateType != MoveState.WallRun) //ground check
             {
                 _groundCastDistance = 
                     Mathf.Abs(_rb.velocity.y) * Time.fixedDeltaTime
-                    + _castDistanceAdd + _castYShift;
+                    + _config.DownCastDistanceAdd + _config.DownCastYShift + DownCastAddSquat;
 
-                _downCastDir = Vector3.down;
+                var bottomPoint = transform.position;
+                bottomPoint.y += _collider.center.y - _collider.height / 2;
 
-                bool isDownHit = Physics.SphereCast(transform.position + _castSphereCenterShift, _castRadius,
+                bool isDownHit = Physics.SphereCast(bottomPoint + _castSphereCenterShift, _castRadius,
                     _downCastDir, out RaycastHit downHit, _groundCastDistance, _config.GroundedLayers);
 
-                Debug.DrawRay(transform.position + Vector3.up * _castYShift,
+                Debug.DrawRay(bottomPoint + Vector3.up * _config.DownCastYShift,
                 _downCastDir.normalized * _groundCastDistance,
                 Color.blue, 60f);
 
@@ -272,90 +136,79 @@ namespace Gameplay
                 {
                     HandleGroundHit(downHit);
                 }
-                else
+                else if (_currentStateType != MoveState.Jump)
                 {
-                    _currentGround = GroundState.None;
+                    ChangeState(new JumpState(this, _config.Jump, _config.WallRun, false));
                 }
             }
-
-            if (_currentGround == GroundState.None && _currentState != MoveState.WallRun)
-            {
-                _rb.AddForce(_config.Jump.FallAcceleration * Time.fixedDeltaTime,
-                    ForceMode.VelocityChange);
-            }
-
-            _jumpStarted = false;
-
-
-            if (_currentState == MoveState.WallRun)
-                Debug.Log(_rb.velocity);
         }
 
-        private void UpdateVelocityChange(float speed, Vector3 moveDir)
+        public void UpdateVelocityChange(float speed, Vector3 moveDir)
         {
-            _velocityChange = Vector3.Lerp(_velocityChange, speed * Time.fixedDeltaTime * moveDir, _velocityLerpCoef);
+            _velocityChange = Vector3.Lerp(_velocityChange, speed * Time.fixedDeltaTime * moveDir, _config.VelocityLerpCoef);
         }
 
         private void HandleGroundHit(RaycastHit hit)
         {
-            _currentGround = GroundState.Horizontally;
-
             _rb.drag = _groundDrag;
             _jumpCount = 0;
+
+            var prevSlopeCos = _currentSlopeCos;
 
             _currentSlopeCos = -Vector3.Dot(Vector3.down, hit.normal);
 
             _slopeNormal = hit.normal;
 
-            if (_currentSlopeCos <= _slopeCos && _currentSlopeCos > _slideCos)
+            var newSlopeState = GroundSlopeState.Horizontally;
+
+            if (_currentSlopeCos <= _config.SlopeCos && _currentSlopeCos > _config.SlideCos)
             {
-                //Debug.Log("easy slope");
-
-                _currentGround = GroundState.EasySlope;
+                newSlopeState = GroundSlopeState.EasySlope;
             }
-            else if (_currentSlopeCos <= _slideCos && _currentSlopeCos > _wallCos)
+            else if (_currentSlopeCos <= _config.SlideCos && _currentSlopeCos > _config.WallCos)
             {
-                //Debug.Log("slide");
-
-                _currentGround = GroundState.Sliding;
-
-                _slideDir = Vector3.ProjectOnPlane(Vector3.down, hit.normal);
+                newSlopeState = GroundSlopeState.Sliding;
             }
-
-            else if (Mathf.Abs(_currentSlopeCos - _horizonCos) <= _compareTolerance && _currentSlopeCos > _slopeCos)
+            else if (Mathf.Abs(_currentSlopeCos - _config.HorizonCos) <= _compareTolerance && _currentSlopeCos > _config.SlopeCos)
             {
-                _currentGround = GroundState.Horizontally;
-
-                //Debug.Log("horizontal");
+                newSlopeState = GroundSlopeState.Horizontally;
+                _slopeNormal = Vector3.up;
             }
+
+
+            if (_currentStateType != MoveState.Ground)
+            {
+                ChangeState(new GroundState(this, _slopeNormal, newSlopeState));
+            }
+            else if (_currentSlopeCos != prevSlopeCos)
+            {
+                OnSlopeChanged?.Invoke(_slopeNormal, newSlopeState);
+            }
+        }
+
+        public void ChangeState(IPlayerState newState)
+        {
+            //Debug.Log($"change state from {_currentState.GetType()} to {newState.GetType()}");
+
+            _currentState?.Exit();
+
+            _currentState = newState;
+
+            _currentState?.Enter();
         }
 
         private void Jump()
         {
             if (CanJump())
             {
-                _jumpStarted = true;
-
-                _currentState = MoveState.Jump;
-
-                _currentGround = GroundState.None;
-
-                _jumpCount++;
+                ChangeState(new JumpState(this, _config.Jump, _config.WallRun, true));
             }
         }
 
         private bool CanJump()
         {
-            return ((_currentGround != GroundState.None) || (_jumpCount > 0 && _jumpCount < _config.Jump.MaxJumps));
-        }
-
-        private IEnumerator WallRunCoroutine()
-        {
-            yield return _wallRunConfig.WaitDuration;
-
-            _playerView.ResetSideRotation();
-            _currentState = MoveState.Jump;
-            _rb.useGravity = true;
+            return ((_currentState is GroundState state && state.CanStand)
+                || (_jumpCount > 0 && _jumpCount < _config.Jump.MaxJumps));
         }
     }
 }

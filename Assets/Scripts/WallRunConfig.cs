@@ -11,6 +11,8 @@ namespace Gameplay
         public float MinHeight => _minHeight;
         public float CheckHeihgt => _checkHeight;
         public float MoveSpeed => _moveSpeed;
+        public float WallRunZRot => _wallRunZRot;
+        public float MaxDuration => _maxDuration;
         public WaitForSeconds WaitDuration => _waitDutation;
 
         [SerializeField]
@@ -20,9 +22,6 @@ namespace Gameplay
         private float _checkDistance = 1f;
 
         [SerializeField]
-        private float _hangDistance = 0.8f;
-
-        [SerializeField]
         private float _checkHeight = 1.5f;
 
         [SerializeField]
@@ -30,6 +29,9 @@ namespace Gameplay
 
         [SerializeField]
         private float _moveSpeed = 1f;
+
+        [SerializeField]
+        private float _wallRunZRot = 45f;
 
         [SerializeField]
         private float _maxDuration = 2f;

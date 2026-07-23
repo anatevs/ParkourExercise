@@ -17,8 +17,8 @@ MonoBehaviour:
     m_Bits: 64
   _walkSpeed: 50
   _runSpeed: 100
-  _slideSpeed: 30
-  _castRaduisMultiplier: 0.9
+  _slideSpeed: 100
+  _velocityLerpCoef: 0.9
   _slopeAngle: 5
   _slideAngle: 40
   _wallAngle: 88
@@ -26,5 +26,9 @@ MonoBehaviour:
   _xRotRange:
   - -45
   - 20
-  _wallRunZRot: 45
   _jumpConfig: {fileID: 11400000, guid: d51946ee43050cb4b9d3879b6ea88558, type: 2}
+  _wallRunConfig: {fileID: 11400000, guid: 42460ed49c1b0444195c271d786c3393, type: 2}
+  _squatConfig: {fileID: 11400000, guid: ba995570e3e1e87409f0d1dc3232ebea, type: 2}
+  _castRaduisMultiplier: 0.9
+  _downCastDistanceAdd: 0.5
+  _downCastYShift: 0.2

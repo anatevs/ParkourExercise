@@ -8,11 +8,14 @@ namespace Assets.Input
     {
         public event Action OnJupmed;
 
+        public event Action OnSquat;
+
         public Vector3 Move => _move;
 
         public Vector2 LookAngle => _look;
 
         public bool IsRun => _isRun;
+        public bool ZeroMove => _move.x == 0 && _move.z == 0;
 
         [SerializeField]
         private float _mouseSensitivity = 100f;
@@ -37,11 +40,15 @@ namespace Assets.Input
             _inputActions.Enable();
 
             _inputActions.Game.Jump.performed += HandleJump;
+
+            _inputActions.Game.Squat.performed += HandleSquat;
         }
 
         private void OnDisable()
         {
             _inputActions.Game.Jump.performed -= HandleJump;
+
+            _inputActions.Game.Squat.performed -= HandleSquat;
 
             _inputActions.Disable();
         }
@@ -64,6 +71,11 @@ namespace Assets.Input
         private void HandleJump(InputAction.CallbackContext context)
         {
             OnJupmed?.Invoke();
+        }
+
+        private void HandleSquat(InputAction.CallbackContext context)
+        {
+            OnSquat?.Invoke();
         }
     }
 }

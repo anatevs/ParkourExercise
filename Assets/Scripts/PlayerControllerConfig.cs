@@ -10,15 +10,20 @@ namespace Gameplay
         public float WalkSpeed => _walkSpeed;
         public float RunSpeed => _runSpeed;
         public float SlideSpeed => _slideSpeed;
-        public float CastRaduisMultiplier => _castRaduisMultiplier;
-        public float SlopeAngle => _slopeAngle;
-        public float SlideAngle => _slideAngle;
-        public float WallAngle => _wallAngle;
+        public float VelocityLerpCoef => _velocityLerpCoef;
         public float RotationSpeed => _rotSpeed;
         public float[] XRotRange => _xRotRange;
-        public float WallRunZRot => _wallRunZRot;
+        public float CastRaduisMultiplier => _castRaduisMultiplier;
+        public float DownCastDistanceAdd => _downCastDistanceAdd;
+        public float DownCastYShift => _downCastYShift;
+        public float SlopeCos => _slopeCos;
+        public float SlideCos => _slideCos;
+        public float WallCos => _wallCos;
+        public float HorizonCos => 1f;
 
         public JumpConfig Jump => _jumpConfig;
+        public WallRunConfig WallRun => _wallRunConfig;
+        public SquatConfig Squat => _squatConfig;
 
         [SerializeField]
         private LayerMask _groundedLayers;
@@ -33,7 +38,7 @@ namespace Gameplay
         private float _slideSpeed = 3f;
 
         [SerializeField]
-        private float _castRaduisMultiplier = 0.9f;
+        private float _velocityLerpCoef = 0.9f;
 
         [SerializeField]
         private float _slopeAngle = 5f;
@@ -50,15 +55,41 @@ namespace Gameplay
         [SerializeField]
         private float[] _xRotRange = { -45f, 45f };
 
-        [SerializeField]
-        private float _wallRunZRot = 45f;
-
+        [Header("Configs")]
         [SerializeField]
         private JumpConfig _jumpConfig;
+
+        [SerializeField]
+        private WallRunConfig _wallRunConfig;
+
+        [SerializeField]
+        private SquatConfig _squatConfig;
+
+        [Header("Down cast")]
+        [SerializeField]
+        private float _castRaduisMultiplier = 0.9f;
+
+        [SerializeField]
+        private float _downCastDistanceAdd = 0.5f;
+
+        [SerializeField]
+        private float _downCastYShift = 0.2f;
+
+        private float _slopeCos;
+
+        private float _slideCos;
+
+        private float _wallCos;
+
 
         public void Init()
         {
             _jumpConfig.Init();
+            _wallRunConfig.Init();
+
+            _slopeCos = Mathf.Cos(_slopeAngle * Mathf.Deg2Rad);
+            _slideCos = Mathf.Cos(_slideAngle * Mathf.Deg2Rad);
+            _wallCos = Mathf.Cos(_wallAngle * Mathf.Deg2Rad);
         }
     }
 }

@@ -16,8 +16,8 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 128
   _checkDistance: 2
-  _hangDistance: 0.8
   _checkHeight: 1.5
   _minHeight: 1.8
   _moveSpeed: 4
+  _wallRunZRot: 45
   _maxDuration: 2
