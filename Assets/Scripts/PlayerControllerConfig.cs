@@ -24,6 +24,7 @@ namespace Gameplay
         public JumpConfig Jump => _jumpConfig;
         public WallRunConfig WallRun => _wallRunConfig;
         public SquatConfig Squat => _squatConfig;
+        public DashConfig Dash => _dashConfig;
 
         [SerializeField]
         private LayerMask _groundedLayers;
@@ -64,6 +65,9 @@ namespace Gameplay
 
         [SerializeField]
         private SquatConfig _squatConfig;
+
+        [SerializeField]
+        private DashConfig _dashConfig;
 
         [Header("Down cast")]
         [SerializeField]

@@ -10,6 +10,7 @@ namespace Assets.Input
 
         public event Action OnSquat;
 
+        public event Action OnDash;
         public Vector3 Move => _move;
 
         public Vector2 LookAngle => _look;
@@ -42,6 +43,8 @@ namespace Assets.Input
             _inputActions.Game.Jump.performed += HandleJump;
 
             _inputActions.Game.Squat.performed += HandleSquat;
+
+            _inputActions.Game.Dash.performed += HandleDash;
         }
 
         private void OnDisable()
@@ -49,6 +52,8 @@ namespace Assets.Input
             _inputActions.Game.Jump.performed -= HandleJump;
 
             _inputActions.Game.Squat.performed -= HandleSquat;
+
+            _inputActions.Game.Dash.performed -= HandleDash;
 
             _inputActions.Disable();
         }
@@ -76,6 +81,11 @@ namespace Assets.Input
         private void HandleSquat(InputAction.CallbackContext context)
         {
             OnSquat?.Invoke();
+        }
+
+        private void HandleDash(InputAction.CallbackContext context)
+        {
+            OnDash?.Invoke();
         }
     }
 }

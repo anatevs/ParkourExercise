@@ -28,6 +28,7 @@ namespace Gameplay
         public CapsuleCollider Collider => _collider;
         public PlayerView Visual => _playerView;
         public InputHandler Input => _input;
+        public PlayerDash PlayerDash => _dashComponent;
         public float CastRadius => _castRadius;
 
         [SerializeField]
@@ -45,6 +46,8 @@ namespace Gameplay
         private Rigidbody _rb;
 
         private CapsuleCollider _collider;
+
+        private PlayerDash _dashComponent;
 
         private float _castRadius;
 
@@ -76,11 +79,11 @@ namespace Gameplay
         {
             _config.Init();
 
-            //_wallRunConfig.Init();
-
             _rb = GetComponent<Rigidbody>();
 
             _collider = GetComponent<CapsuleCollider>();
+
+            _dashComponent = new PlayerDash(this);
 
             _castRadius = _collider.bounds.size.x / 2 * _config.CastRaduisMultiplier;
 
@@ -98,11 +101,13 @@ namespace Gameplay
         private void OnEnable()
         {
             _input.OnJupmed += Jump;
+            _input.OnDash += _dashComponent.Dash;
         }
 
         private void OnDisable()
         {
             _input.OnJupmed -= Jump;
+            _input.OnDash -= _dashComponent.Dash;
 
             _currentState?.Exit();
         }
@@ -128,9 +133,9 @@ namespace Gameplay
                 bool isDownHit = Physics.SphereCast(bottomPoint + _castSphereCenterShift, _castRadius,
                     _downCastDir, out RaycastHit downHit, _groundCastDistance, _config.GroundedLayers);
 
-                Debug.DrawRay(bottomPoint + Vector3.up * _config.DownCastYShift,
-                _downCastDir.normalized * _groundCastDistance,
-                Color.blue, 60f);
+                //Debug.DrawRay(bottomPoint + Vector3.up * _config.DownCastYShift,
+                //_downCastDir.normalized * _groundCastDistance,
+                //Color.blue, 60f);
 
                 if (isDownHit)
                 {
