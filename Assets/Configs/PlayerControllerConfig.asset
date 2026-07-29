@@ -26,10 +26,16 @@ MonoBehaviour:
   _xRotRange:
   - -45
   - 20
+  _maxStepHeight: 0.5
+  _feetHeight: 0.1
+  _stepUpSpeed: 4
+  _castStepDistanceAdd: 0.5
+  _stepHeightTolerance: 0.09
   _jumpConfig: {fileID: 11400000, guid: d51946ee43050cb4b9d3879b6ea88558, type: 2}
   _wallRunConfig: {fileID: 11400000, guid: 42460ed49c1b0444195c271d786c3393, type: 2}
   _squatConfig: {fileID: 11400000, guid: ba995570e3e1e87409f0d1dc3232ebea, type: 2}
   _dashConfig: {fileID: 11400000, guid: 07808fbc4c90a274188e8816fe7d3466, type: 2}
+  _stepClimbConfig: {fileID: 11400000, guid: 138aa96e03e9c3e44afc21549cda1208, type: 2}
   _castRaduisMultiplier: 0.9
-  _downCastDistanceAdd: 0.5
+  _castDistanceAdd: 0.8
   _downCastYShift: 0.2

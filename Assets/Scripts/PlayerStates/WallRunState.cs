@@ -19,17 +19,18 @@ namespace Gameplay
         private Coroutine _wallRunCoroutine;
         private float _timer = 0;
 
-        public WallRunState(RaycastHit hit,
+        public WallRunState(PlayerController player,
+            InputHandler input,
+            RaycastHit hit,
             float wallRightSideSign,
-            WallRunConfig config,
-            PlayerController player)
+            WallRunConfig config)
         {
             _hit = hit;
             _wallRightSideSign = wallRightSideSign;
             _config = config;
 
             _player = player;
-            _input = _player.Input;
+            _input = input;
         }
 
         public void Enter()
@@ -52,7 +53,7 @@ namespace Gameplay
 
             _player.Rb.angularVelocity = Vector3.zero;
 
-            _player.Visual.ApplySideRotation(rotSign * _config.WallRunZRot);
+            _player.Rotation.ApplySideRotation(rotSign * _config.WallRunZRot);
 
             _timer = 0f;
 
@@ -66,7 +67,7 @@ namespace Gameplay
                 _player.StopCoroutine(_wallRunCoroutine);
             }
 
-            _player.Visual.ResetSideRotation();
+            _player.Rotation.ResetSideRotation();
 
             _player.Rb.useGravity = true;
         }

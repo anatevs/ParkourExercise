@@ -32,7 +32,7 @@ namespace Gameplay
             _player.JumpCount++;
 
 
-            Debug.Log($"jump STATE is up: {_jumpStarted}");
+            //Debug.Log($"jump STATE is up: {_jumpStarted}");
         }
 
         public void Exit()
@@ -63,7 +63,7 @@ namespace Gameplay
 
                 if (wallRightSideSign != 0)
                 {
-                    _player.ChangeState(new WallRunState(hit, wallRightSideSign, _wallRunConfig, _player));
+                    _player.ChangeState(new WallRunState(_player, _player.Input, hit, wallRightSideSign, _wallRunConfig));
                     return;
                 }
             }
@@ -77,16 +77,39 @@ namespace Gameplay
 
             if (_jumpStarted)
             {
+                var jumpVelocity = _jumpConfig.JumpVelocity;
+                if (_player.JumpCount > 1)
+                {
+                    jumpVelocity = _jumpConfig.SecondVelocity;
+
+                    var currentVelocity = _player.Rb.velocity;
+                    currentVelocity.y = 0f;
+
+                    _player.Rb.velocity = currentVelocity;
+                }
+
                 _player.JumpForced = true;
 
                 _player.Rb.isKinematic = false;
-                _player.Rb.AddForce(_jumpConfig.JumpVelocity, ForceMode.VelocityChange);
+                _player.Rb.AddForce(jumpVelocity, ForceMode.VelocityChange);
                 _player.Rb.drag = 0;
                 _jumpStarted = false;
             }
 
             _player.Rb.AddForce(_jumpConfig.FallAcceleration * Time.fixedDeltaTime,
                     ForceMode.VelocityChange);
+
+
+            _player.UpdateVelocityChange(_jumpConfig.AirSpeed, _player.InputMoveRelative);
+
+            if (_player.JumpCount == 1)
+            {
+                Debug.DrawRay(_player.transform.position, Vector3.down, Color.cyan, 30);
+            }
+            else
+            {
+                Debug.DrawRay(_player.transform.position, Vector3.down, Color.magenta, 30);
+            }
         }
     }
 }

@@ -14,7 +14,7 @@ namespace Gameplay
         public float RotationSpeed => _rotSpeed;
         public float[] XRotRange => _xRotRange;
         public float CastRaduisMultiplier => _castRaduisMultiplier;
-        public float DownCastDistanceAdd => _downCastDistanceAdd;
+        public float DownCastDistanceAdd => _castDistanceAdd;
         public float DownCastYShift => _downCastYShift;
         public float SlopeCos => _slopeCos;
         public float SlideCos => _slideCos;
@@ -25,6 +25,7 @@ namespace Gameplay
         public WallRunConfig WallRun => _wallRunConfig;
         public SquatConfig Squat => _squatConfig;
         public DashConfig Dash => _dashConfig;
+        public StepClimbConfig StepClimb => _stepClimbConfig;
 
         [SerializeField]
         private LayerMask _groundedLayers;
@@ -69,12 +70,15 @@ namespace Gameplay
         [SerializeField]
         private DashConfig _dashConfig;
 
+        [SerializeField]
+        private StepClimbConfig _stepClimbConfig;
+
         [Header("Down cast")]
         [SerializeField]
         private float _castRaduisMultiplier = 0.9f;
 
         [SerializeField]
-        private float _downCastDistanceAdd = 0.5f;
+        private float _castDistanceAdd = 0.5f;
 
         [SerializeField]
         private float _downCastYShift = 0.2f;

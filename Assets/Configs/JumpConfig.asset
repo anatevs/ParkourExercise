@@ -14,4 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _jumpTimeMultiplier: 4
   _jumpHeight: 5
+  _secondHeight: 3
   _maxJumps: 2
+  _airMoveSpeed: 25

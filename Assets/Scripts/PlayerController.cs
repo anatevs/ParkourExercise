@@ -26,8 +26,9 @@ namespace Gameplay
 
         public Rigidbody Rb => _rb;
         public CapsuleCollider Collider => _collider;
-        public PlayerView Visual => _playerView;
+        public PlayerRotation Rotation => _rotation;
         public InputHandler Input => _input;
+        public Vector3 InputMoveRelative => transform.TransformVector(_input.Move);
         public PlayerDash PlayerDash => _dashComponent;
         public float CastRadius => _castRadius;
 
@@ -41,7 +42,7 @@ namespace Gameplay
         private WallRunConfig _wallRunConfig;
 
         [SerializeField]
-        private PlayerView _playerView;
+        private PlayerRotation _rotation;
 
         private Rigidbody _rb;
 
@@ -95,7 +96,7 @@ namespace Gameplay
 
             DownCastAddSquat = 0f;
 
-            ChangeState(new GroundState(this, Vector3.up, GroundSlopeState.Horizontally));
+            ChangeState(new GroundState(this, _input, _config, Vector3.up, GroundSlopeState.Horizontally));
         }
 
         private void OnEnable()
@@ -183,7 +184,7 @@ namespace Gameplay
 
             if (_currentStateType != MoveState.Ground)
             {
-                ChangeState(new GroundState(this, _slopeNormal, newSlopeState));
+                ChangeState(new GroundState(this, _input, _config, _slopeNormal, newSlopeState));
             }
             else if (_currentSlopeCos != prevSlopeCos)
             {
